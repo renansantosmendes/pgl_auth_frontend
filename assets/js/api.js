@@ -61,10 +61,26 @@
     return { message: `Unexpected error (status ${status}).`, errors: [] };
   }
 
+  // Logs go to the browser console (F12 > Console). Passwords, tokens and
+  // e-mail addresses are never logged: only field names and status codes.
+  function log(level, message, details) {
+    const prefix = `[pgl-auth ${new Date().toISOString()}]`;
+    console[level](prefix, message, details === undefined ? "" : details);
+  }
+
   async function request(method, path, { body, token } = {}) {
     const headers = { Accept: "application/json" };
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (token) headers.Authorization = `Bearer ${token}`;
+    const started = performance.now();
+    const requestSummary = {
+      method,
+      url: `${API_BASE_URL}${path}`,
+      bodyFields: body && typeof body === "object" ? Object.keys(body) : [],
+      authenticated: Boolean(token),
+    };
+    log("info", "request started", requestSummary);
+
     let response;
     try {
       response = await fetch(`${API_BASE_URL}${path}`, {
@@ -73,8 +89,14 @@
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch (networkError) {
+      log("error", "request failed before a response (network or CORS)", {
+        ...requestSummary,
+        errorName: networkError && networkError.name,
+        errorMessage: networkError && networkError.message,
+      });
       return { ok: false, status: 0, data: null, error: messageFromResponse(0, null) };
     }
+
     const text = await response.text();
     let data = null;
     try {
@@ -82,8 +104,22 @@
     } catch (parseError) {
       data = null;
     }
-    if (response.ok) return { ok: true, status: response.status, data };
-    return { ok: false, status: response.status, data, error: messageFromResponse(response.status, data) };
+    const elapsedMs = Math.round(performance.now() - started);
+    if (response.ok) {
+      log("info", `response ${response.status} in ${elapsedMs} ms`, {
+        ...requestSummary,
+        status: response.status,
+      });
+      return { ok: true, status: response.status, data };
+    }
+    const error = messageFromResponse(response.status, data);
+    log("error", `response ${response.status} in ${elapsedMs} ms`, {
+      ...requestSummary,
+      status: response.status,
+      serverMessage: error.message,
+      serverErrors: error.errors,
+    });
+    return { ok: false, status: response.status, data, error };
   }
 
   window.PGLApi = {
