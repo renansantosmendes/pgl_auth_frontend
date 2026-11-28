@@ -64,10 +64,10 @@
             <label class="form-label" for="passwordConfirmation">Confirm password</label>
             <input id="passwordConfirmation" class="form-control" type="password" autocomplete="new-password"
                    x-model="form.passwordConfirmation" @input="syncFromInputs()" @blur="touched.passwordConfirmation = true; syncFromInputs()" required />
-            <div class="invalid-feedback d-block" x-show="touched.passwordConfirmation && form.passwordConfirmation && !passwordsMatch()">
+            <div class="small text-danger mt-1" x-show="touched.passwordConfirmation && form.passwordConfirmation && !passwordsMatch()">
               The passwords do not match.
             </div>
-            <div class="valid-feedback d-block" x-show="form.passwordConfirmation && passwordsMatch()">
+            <div class="small text-success mt-1" x-show="form.passwordConfirmation && passwordsMatch()">
               ✓ The passwords match.
             </div>
           </div>
