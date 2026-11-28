@@ -50,7 +50,7 @@
           <div class="mb-3">
             <label class="form-label" for="password">New password</label>
             <input id="password" class="form-control" type="password" autocomplete="new-password"
-                   x-model="form.password" @blur="touched.password = true; syncFromInputs()" required />
+                   x-model="form.password" @input="syncFromInputs()" @blur="touched.password = true; syncFromInputs()" required />
             <ul class="rule-list text-secondary mt-2" x-show="touched.password || form.password">
               <template x-for="rule in passwordRules" :key="rule.text">
                 <li :class="rule.ok ? 'text-success' : 'text-danger'">
@@ -63,7 +63,7 @@
           <div class="mb-4">
             <label class="form-label" for="passwordConfirmation">Confirm password</label>
             <input id="passwordConfirmation" class="form-control" type="password" autocomplete="new-password"
-                   x-model="form.passwordConfirmation" @blur="touched.passwordConfirmation = true; syncFromInputs()" required />
+                   x-model="form.passwordConfirmation" @input="syncFromInputs()" @blur="touched.passwordConfirmation = true; syncFromInputs()" required />
             <div class="invalid-feedback d-block" x-show="touched.passwordConfirmation && form.passwordConfirmation && !passwordsMatch()">
               The passwords do not match.
             </div>
