@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Alunos - Synapse AI</title>
+  <link rel="icon" href="assets/img/synapseai-logo.png" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="assets/css/app.css" rel="stylesheet" />
+</head>
+<body class="bg-body-tertiary">
+<div x-data="professorPanel()" x-cloak>
+
+  <!-- Login -->
+  <template x-if="!token">
+    <div class="page-wrap">
+      <div class="card shadow auth-card">
+        <div class="card-body p-4 p-md-5">
+          <div class="text-center mb-4">
+            <img src="assets/img/synapseai-logo.png" alt="Synapse AI" class="brand-logo mb-3" />
+            <h1 class="h4 mb-1">Painel do professor</h1>
+            <p class="text-secondary small mb-0">Entre com a sua matrícula e senha de professor</p>
+          </div>
+          <form @submit.prevent="login()" novalidate>
+            <div class="mb-3">
+              <label class="form-label" for="login_reg">Matrícula</label>
+              <input id="login_reg" class="form-control" type="text" inputmode="numeric" autocomplete="username" x-model.trim="loginForm.registration_number" required />
+            </div>
+            <div class="mb-4">
+              <label class="form-label" for="login_senha">Senha</label>
+              <input id="login_senha" class="form-control" type="password" autocomplete="current-password" x-model="loginForm.senha" required />
+            </div>
+            <div class="alert alert-danger py-2" x-show="error" x-text="error"></div>
+            <button class="btn btn-primary w-100" type="submit" :disabled="busy">Entrar</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Panel -->
+  <template x-if="token">
+    <div>
+      <nav class="navbar bg-dark navbar-dark px-3">
+        <span class="navbar-brand d-flex align-items-center gap-2">
+          <img src="assets/img/synapseai-logo.png" alt="" height="32" />
+          Alunos da disciplina
+        </span>
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline-light btn-sm" type="button" @click="loadStudents()">Atualizar</button>
+          <button class="btn btn-outline-light btn-sm" type="button" @click="logout()">Sair</button>
+        </div>
+      </nav>
+
+      <div class="container-fluid py-4 px-3 px-md-4">
+        <div class="alert alert-danger" x-show="error" x-text="error"></div>
+        <div class="alert alert-success" x-show="notice" x-text="notice"></div>
+
+        <div class="row g-4">
+          <!-- List -->
+          <div class="col-lg-7">
+            <div class="card shadow-sm">
+              <div class="card-header d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                <strong>Alunos (<span x-text="filtered().length"></span>)</strong>
+                <input class="form-control form-control-sm w-auto" type="search" placeholder="Buscar por matrícula, nome ou e-mail" x-model="search" />
+              </div>
+              <div class="table-scroll">
+                <table class="table table-hover table-sm align-middle mb-0">
+                  <thead class="table-light sticky-top">
+                    <tr>
+                      <th>Matrícula</th>
+                      <th>Nome</th>
+                      <th>E-mail (login)</th>
+                      <th>Matriculado</th>
+                      <th>Senha</th>
+                      <th>Conta</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="s in filtered()" :key="s.registration_number">
+                      <tr role="button" :class="selected && selected.registration_number === s.registration_number ? 'table-primary' : ''" @click="select(s.registration_number)">
+                        <td x-text="s.registration_number"></td>
+                        <td x-text="s.full_name || '-'"></td>
+                        <td class="small" x-text="s.login_id || '-'"></td>
+                        <td><span class="badge" :class="s.roster_active ? 'text-bg-success' : 'text-bg-secondary'" x-text="s.roster_active ? 'sim' : 'não'"></span></td>
+                        <td><span class="badge" :class="s.has_password ? 'text-bg-info' : 'text-bg-light border'" x-text="s.has_password ? 'cadastrada' : 'sem senha'"></span></td>
+                        <td><span class="badge" :class="s.account_active === false ? 'text-bg-danger' : (s.account_active ? 'text-bg-success' : 'text-bg-light border')" x-text="s.account_active === null || s.account_active === undefined ? '-' : (s.account_active ? 'ativa' : 'bloqueada')"></span></td>
+                      </tr>
+                    </template>
+                    <tr x-show="!loading && filtered().length === 0">
+                      <td colspan="6" class="text-center text-secondary py-4">Nenhum aluno encontrado.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Invitations (create) -->
+            <div class="card shadow-sm mt-4">
+              <div class="card-header"><strong>Convidar alunos sem senha</strong></div>
+              <div class="card-body">
+                <p class="small text-secondary">Cole as matrículas separadas por espaço, vírgula ou linha. Cada aluno recebe um link para criar a senha.</p>
+                <textarea class="form-control mb-2" rows="3" x-model="inviteText"></textarea>
+                <button class="btn btn-outline-primary btn-sm" type="button" :disabled="busy" @click="invite()">Enviar convites</button>
+                <div class="small mt-2" x-show="inviteResult" x-text="inviteResult"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detail and actions -->
+          <div class="col-lg-5">
+            <div class="card shadow-sm" x-show="!detail">
+              <div class="card-body text-secondary">Selecione um aluno na lista para ver todas as informações.</div>
+            </div>
+
+            <template x-if="detail">
+            <div class="card shadow-sm">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>Aluno <span x-text="detail && detail.registration_number"></span></strong>
+                <button class="btn-close" type="button" aria-label="Fechar" @click="detail = null"></button>
+              </div>
+              <div class="card-body">
+                <dl class="row detail-grid small mb-4" x-show="detail">
+                  <template x-for="field in detailFields()" :key="field.label">
+                    <div class="col-12 d-flex">
+                      <dt x-text="field.label"></dt>
+                      <dd class="mb-1" x-text="field.value"></dd>
+                    </div>
+                  </template>
+                </dl>
+
+                <h2 class="h6">Ações</h2>
+                <div class="d-grid gap-2 mb-3">
+                  <button class="btn btn-outline-warning btn-sm" type="button" :disabled="busy || !detail.has_password"
+                          @click="toggleStatus()" x-text="detail.is_active ? 'Bloquear acesso' : 'Desbloquear acesso'"></button>
+                  <button class="btn btn-outline-danger btn-sm" type="button" :disabled="busy || !detail.has_password"
+                          @click="removeAccount()">Excluir conta de acesso</button>
+                </div>
+
+                <h2 class="h6">Definir nova senha</h2>
+                <form @submit.prevent="resetPassword()" class="d-flex gap-2">
+                  <input class="form-control form-control-sm" type="password" placeholder="Nova senha" autocomplete="new-password" x-model="newPassword" />
+                  <button class="btn btn-primary btn-sm" type="submit" :disabled="busy">Salvar</button>
+                </form>
+                <div class="small text-secondary mt-1">A senha precisa seguir as mesmas regras do cadastro.</div>
+              </div>
+            </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js" defer></script>
+<script>
+  function professorPanel() {
+    return {
+      token: "",
+      loginForm: { registration_number: "", senha: "" },
+      students: [],
+      search: "",
+      loading: false,
+      selected: null,
+      detail: null,
+      newPassword: "",
+      inviteText: "",
+      inviteResult: "",
+      busy: false,
+      error: "",
+      notice: "",
+
+      async login() {
+        this.error = "";
+        this.busy = true;
+        const result = await PGLApi.request("POST", "/api/login", {
+          body: { registration_number: this.loginForm.registration_number, senha: this.loginForm.senha },
+        });
+        this.busy = false;
+        this.loginForm.senha = "";
+        if (!result.ok) {
+          this.error = result.error.message;
+          return;
+        }
+        this.token = result.data.access_token;
+        await this.loadStudents();
+      },
+
+      logout() {
+        this.token = "";
+        this.students = [];
+        this.detail = null;
+        this.selected = null;
+        this.notice = "";
+        this.error = "";
+      },
+
+      // Call a protected endpoint; an expired or missing session sends the professor back to login.
+      async call(method, path, body) {
+        const result = await PGLApi.request(method, path, { body, token: this.token });
+        if (!result.ok && (result.status === 401 || result.status === 403)) {
+          this.error = result.status === 401
+            ? "Sua sessão expirou. Entre novamente."
+            : result.error.message;
+          if (result.status === 401) this.logout();
+          return null;
+        }
+        if (!result.ok) {
+          this.error = result.error.message;
+          return null;
+        }
+        return result;
+      },
+
+      async loadStudents() {
+        this.loading = true;
+        const result = await this.call("GET", "/api/professor/students");
+        this.loading = false;
+        if (result) this.students = result.data.students;
+      },
+
+      filtered() {
+        const term = this.search.trim().toLowerCase();
+        if (!term) return this.students;
+        return this.students.filter((s) =>
+          [s.registration_number, s.full_name, s.login_id]
+            .filter(Boolean)
+            .some((value) => value.toLowerCase().includes(term))
+        );
+      },
+
+      async select(registrationNumber) {
+        this.error = "";
+        this.notice = "";
+        this.selected = { registration_number: registrationNumber };
+        const result = await this.call("GET", `/api/professor/students/${registrationNumber}`);
+        if (result) this.detail = result.data;
+      },
+
+      // Every column of the account and of the roster, except the password hash.
+      detailFields() {
+        const d = this.detail;
+        if (!d) return [];
+        const yesNo = (value) => (value === null || value === undefined ? "-" : value ? "sim" : "não");
+        return [
+          { label: "id (conta)", value: d.id || "-" },
+          { label: "Matrícula", value: d.registration_number },
+          { label: "Conta com senha", value: yesNo(d.has_password) },
+          { label: "Conta ativa", value: yesNo(d.is_active) },
+          { label: "Versão do token", value: d.token_version === null ? "-" : String(d.token_version) },
+          { label: "Conta atualizada em", value: d.updated_at || "-" },
+          { label: "Nome", value: d.full_name || "-" },
+          { label: "Login (e-mail)", value: d.login_id || "-" },
+          { label: "SIS ID", value: d.sis_id || "-" },
+          { label: "Curso", value: d.course || "-" },
+          { label: "Papel", value: d.role || "-" },
+          { label: "Matriculado (roster)", value: yesNo(d.roster_active) },
+          { label: "Roster atualizado em", value: d.last_modified || "-" },
+        ];
+      },
+
+      async toggleStatus() {
+        const next = !this.detail.is_active;
+        this.busy = true;
+        const result = await this.call("POST", `/api/professor/students/${this.detail.registration_number}/status`, { is_active: next });
+        this.busy = false;
+        if (!result) return;
+        this.notice = next ? "Acesso desbloqueado." : "Acesso bloqueado.";
+        await this.select(this.detail.registration_number);
+        await this.loadStudents();
+      },
+
+      async removeAccount() {
+        if (!confirm("Excluir a conta de acesso deste aluno? Ele poderá se cadastrar novamente.")) return;
+        this.busy = true;
+        const registrationNumber = this.detail.registration_number;
+        const result = await this.call("DELETE", `/api/professor/students/${registrationNumber}`);
+        this.busy = false;
+        if (!result) return;
+        this.notice = "Conta de acesso removida.";
+        this.detail = null;
+        this.selected = null;
+        await this.loadStudents();
+      },
+
+      async resetPassword() {
+        this.busy = true;
+        const result = await this.call("POST", "/api/reset-password", {
+          registration_number: this.detail.registration_number,
+          new_senha: this.newPassword,
+        });
+        this.busy = false;
+        if (!result) return;
+        this.newPassword = "";
+        this.notice = "Senha definida com sucesso.";
+        await this.select(this.detail.registration_number);
+        await this.loadStudents();
+      },
+
+      async invite() {
+        const numbers = this.inviteText.split(/[\s,;]+/).map((n) => n.trim()).filter(Boolean);
+        if (!numbers.length) {
+          this.error = "Informe ao menos uma matrícula.";
+          return;
+        }
+        this.busy = true;
+        const result = await this.call("POST", "/api/professor/invitations", { registration_numbers: numbers });
+        this.busy = false;
+        if (!result) return;
+        const skipped = result.data.skipped.map((s) => `${s.registration_number}: ${s.reason}`);
+        this.inviteResult = `Convites enviados: ${result.data.sent.length}.` +
+          (skipped.length ? ` Não enviados: ${skipped.join("; ")}.` : "");
+        this.inviteText = "";
+      },
+    };
+  }
+</script>
+</body>
+</html>

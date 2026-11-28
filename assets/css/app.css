@@ -1,0 +1,42 @@
+body {
+  min-height: 100vh;
+  background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
+}
+
+.brand-logo {
+  max-height: 56px;
+  width: auto;
+}
+
+.auth-card {
+  max-width: 460px;
+  width: 100%;
+}
+
+.page-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 12px;
+}
+
+.rule-list {
+  font-size: 0.85rem;
+  padding-left: 1.1rem;
+  margin-bottom: 0;
+}
+
+.table-scroll {
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.detail-grid dt {
+  font-weight: 600;
+  width: 14rem;
+}
+
+.detail-grid dd {
+  word-break: break-all;
+}
