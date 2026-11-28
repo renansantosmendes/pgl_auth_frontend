@@ -19,33 +19,33 @@
   function registrationNumberProblems(value) {
     return RULES.registrationPattern.test(value || "")
       ? []
-      : ["A matrícula deve conter apenas números, com 5 a 20 dígitos."];
+      : ["The registration number must contain only digits, 5 to 20 of them."];
   }
 
   function emailProblems(value) {
     return RULES.emailPattern.test((value || "").trim())
       ? []
-      : ["Informe um e-mail válido."];
+      : ["Enter a valid e-mail address."];
   }
 
-  function passwordProblems(senha, registrationNumber) {
+  function passwordProblems(password, registrationNumber) {
     const problems = [];
-    const value = senha || "";
+    const value = password || "";
     if (value.length < RULES.minLength) {
-      problems.push(`A senha deve ter pelo menos ${RULES.minLength} caracteres.`);
+      problems.push(`The password must have at least ${RULES.minLength} characters.`);
     }
     if (new TextEncoder().encode(value).length > RULES.maxBytes) {
-      problems.push(`A senha deve ter no máximo ${RULES.maxBytes} bytes.`);
+      problems.push(`The password must have at most ${RULES.maxBytes} bytes.`);
     }
-    if (!/[a-z]/.test(value)) problems.push("A senha deve ter pelo menos uma letra minúscula.");
-    if (!/[A-Z]/.test(value)) problems.push("A senha deve ter pelo menos uma letra maiúscula.");
-    if (!/[0-9]/.test(value)) problems.push("A senha deve ter pelo menos um número.");
-    if (!/[^A-Za-z0-9]/.test(value)) problems.push("A senha deve ter pelo menos um símbolo (ex.: @, #, !).");
+    if (!/[a-z]/.test(value)) problems.push("The password must have at least one lowercase letter.");
+    if (!/[A-Z]/.test(value)) problems.push("The password must have at least one uppercase letter.");
+    if (!/[0-9]/.test(value)) problems.push("The password must have at least one number.");
+    if (!/[^A-Za-z0-9]/.test(value)) problems.push("The password must have at least one symbol (e.g. @, #, !).");
     if (registrationNumber && value.includes(registrationNumber)) {
-      problems.push("A senha não pode conter a matrícula.");
+      problems.push("The password must not contain the registration number.");
     }
     if (RULES.commonPasswords.includes(value.toLowerCase())) {
-      problems.push("Essa senha é muito comum. Escolha outra.");
+      problems.push("This password is too common. Choose another one.");
     }
     return problems;
   }
@@ -54,11 +54,11 @@
   function messageFromResponse(status, body) {
     const detail = body && body.detail;
     if (detail && typeof detail === "object") {
-      return { message: detail.message || "Dados inválidos.", errors: detail.errors || [] };
+      return { message: detail.message || "Invalid data.", errors: detail.errors || [] };
     }
     if (typeof detail === "string") return { message: detail, errors: [] };
-    if (status === 0) return { message: "Não foi possível falar com o servidor. Verifique sua conexão.", errors: [] };
-    return { message: `Erro inesperado (código ${status}).`, errors: [] };
+    if (status === 0) return { message: "Could not reach the server. Check your connection.", errors: [] };
+    return { message: `Unexpected error (status ${status}).`, errors: [] };
   }
 
   async function request(method, path, { body, token } = {}) {

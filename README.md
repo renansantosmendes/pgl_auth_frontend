@@ -2,66 +2,71 @@
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white) ![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3.3-7952B3?logo=bootstrap&logoColor=white) ![Alpine.js](https://img.shields.io/badge/Alpine.js-3.14.1-8BC0D0?logo=alpinedotjs&logoColor=white) ![Vercel](https://img.shields.io/badge/Vercel-deploy-000000?logo=vercel&logoColor=white)
 
-Frontend estático (sem build) do `pgl_auth`, a autenticação dos alunos do proxy de
-modelos de IA da disciplina. Três páginas:
+Static frontend (no build step) for `pgl_auth`, the authentication of the course
+students for the AI model proxy. Three pages:
 
-| Página | Quem usa | O que faz |
+| Page | Who uses it | What it does |
 | --- | --- | --- |
-| `index.html` | aluno | Cadastro: matrícula, e-mail institucional e senha. Envia o link de confirmação. |
-| `confirmar.html` | aluno | Abre pelo link do e-mail, confirma o cadastro e cria a conta. |
-| `professor.html` | professor | CRUD das contas: listar, ver todas as colunas, bloquear, redefinir senha, excluir e convidar. |
+| `index.html` | student | Sign-up: registration number, institutional e-mail and password. Sends the confirmation link. |
+| `confirmar.html` | student | Opened from the e-mail link. Confirms the sign-up and creates the account. |
+| `professor.html` | professor | Account CRUD: list, view every column, block, set password, delete and invite. |
 
-O backend é o [`pgl_auth_server`](https://github.com/renansantosmendes/pgl_auth_server).
-Este site não acessa o banco diretamente.
+The backend is [`pgl_auth_server`](https://github.com/renansantosmendes/pgl_auth_server).
+This site does not access the database directly.
 
-## Fluxo do cadastro
+## Sign-up flow
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant A as Aluno
+    participant A as Student
     participant F as index.html
     participant S as pgl_auth_server
     participant N as Neon (Postgres)
-    participant M as E-mail institucional
-    A->>F: preenche matrícula, e-mail e senha
+    participant M as Institutional e-mail
+    A->>F: fills in registration number, e-mail and password
     F->>S: POST /api/register
-    S->>N: grava o pedido pendente (token em hash)
-    S->>M: link com validade de 10 minutos
-    S-->>F: 202, instrução para abrir o link
-    A->>M: abre o link
+    S->>N: stores the pending request (token as hash)
+    S->>M: link valid for 10 minutes
+    S-->>F: 202, instructions to open the link
+    A->>M: opens the link
     M->>A: confirmar.html?token=...
     A->>S: POST /api/register/confirm (token)
-    S->>N: cria a conta em pgl_auth.students
-    S-->>A: cadastro confirmado
+    S->>N: creates the account in pgl_auth.students
+    S-->>A: sign-up confirmed
 ```
 
-## Configuração
+## Configuration
 
-- `assets/js/config.js`: endereço da API (`apiBaseUrl`).
-- No `pgl_auth_server`, configure:
-  - `FRONTEND_BASE_URL`: o endereço deste site. Os links de confirmação são montados com ele.
-  - `ALLOWED_FRONTEND_ORIGINS`: o mesmo endereço, senão o navegador bloqueia as chamadas.
+- `assets/js/config.js`: API address (`apiBaseUrl`).
+- On `pgl_auth_server`, set:
+  - `FRONTEND_BASE_URL`: the address of this site. Confirmation links are built from it.
+  - `ALLOWED_FRONTEND_ORIGINS`: the same address, otherwise the browser blocks the requests.
 
-## Executar localmente
+## Run locally
 
-Sirva a pasta com qualquer servidor estático, por exemplo:
+Serve the folder with any static server, for example:
 
 ```bash
 python -m http.server 5500
 ```
 
-Depois abra `http://localhost:5500`. Para aceitar as chamadas do navegador, inclua
-`http://localhost:5500` em `ALLOWED_FRONTEND_ORIGINS` no servidor.
+Then open `http://localhost:5500`. To let the browser call the API, add
+`http://localhost:5500` to `ALLOWED_FRONTEND_ORIGINS` on the server.
 
 ## Deploy (Vercel)
 
-Site estático. Importe o repositório na Vercel; `vercel.json` só habilita URLs sem `.html`.
-Nenhuma variável de ambiente é necessária neste projeto.
+Static site. Import the repository in Vercel; `vercel.json` only enables URLs without `.html`.
+No environment variable is needed in this project.
 
-## Segurança
+## Security
 
-- O token do professor fica só na memória da página. Ao recarregar, é preciso entrar de novo.
-- As regras de senha e de matrícula são checadas no navegador só para orientar. O servidor
-  faz a validação definitiva.
-- Os scripts são carregados de CDNs (Bootstrap e Alpine.js) com versão fixa.
+- The professor's token is kept only in the page's memory. Reloading the page requires logging in again.
+- Password and registration number rules are checked in the browser only to guide the user.
+  The server performs the definitive validation.
+- Scripts are loaded from CDNs (Bootstrap and Alpine.js) with pinned versions.
+
+## Notes
+
+- Field names sent to the API (`senha`, `senha_confirmacao`, `new_senha`) follow the server contract.
+- Error messages returned by the API are still in Portuguese, because they come from the server.
